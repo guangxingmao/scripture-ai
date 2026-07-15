@@ -35,6 +35,7 @@ const BOOK_MAP = {
   "Psalms": { id: "Psa", name: "诗篇" },
   "Proverbs": { id: "Pro", name: "箴言" },
   "Ecclesiastes": { id: "Ecc", name: "传道书" },
+  "Song of Solomon": { id: "Sng", name: "雅歌" },
   "Song of Songs": { id: "Sng", name: "雅歌" },
   "Isaiah": { id: "Isa", name: "以赛亚书" },
   "Jeremiah": { id: "Jer", name: "耶利米书" },

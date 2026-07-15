@@ -39,7 +39,7 @@ const BOOK_NAME_MAP = {
   "1 John": "1Jn", "I John": "1Jn", "2 John": "2Jn", "II John": "2Jn", "3 John": "3Jn", "III John": "3Jn",
   "Jude": "Jud", 
   // Prophecy
-  "Revelation": "Rev"
+  "Revelation": "Rev", "Revelation of John": "Rev"
 };
 
 async function main() {

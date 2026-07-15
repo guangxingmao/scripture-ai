@@ -101,3 +101,40 @@ if (firstVerse && (firstVerse.bookId !== scrollToVerse.bookId ||
 2. **"逻辑正确但结果不对"时，检查副作用时序**——特别是 cleanup、setState 顺序、异步回调是否被取消。
 3. **在 Zustand store 的 setter 中加日志**——可以追踪状态变化的来源和调用栈，比只在组件中观察更有效。
 4. **不要假设"这次应该修好了"**——每次修复后必须构建部署验证，避免在错误假设上叠加更多修复。
+
+---
+## 重装中断的PostgreSQL
+
+- **日期**：2026-07-15
+- **标签**：#Homebrew #PostgreSQL #安装中断
+- **场景**：在未安装 Docker 的 macOS 上通过 Homebrew 安装 PostgreSQL 17 与 pgvector，为本地 Prisma 开发环境提供数据库。
+- **现象**：首次安装报错 `Error: unknown install step: link_dir`；再次执行 `brew install` 显示已安装，但启动时报 `could not access directory`，手动初始化又报 `postgres.bki does not exist`。
+- **根因**：旧版 Homebrew 已创建 Cellar/opt 记录后才在 post-install 阶段失败，formula 因此被标记为已安装，但数据目录初始化和共享文件链接没有完整执行；普通 `brew install` 会跳过这个半安装状态，无法自动修复。
+- **解法**：先更新 Homebrew，再对损坏 formula 执行重装，让 bottle 解压、链接和 post-install 全部重新执行。
+
+```bash
+brew update
+brew reinstall postgresql@17
+brew services start postgresql@17
+```
+
+- **经验法则**：当 Homebrew 安装中断后出现“已安装”但缺文件或缺数据目录时，先检查 Cellar、日志和 formula 状态；确认没有旧数据后使用 `brew reinstall`，不要只重复 `brew install` 或盲目手工 `initdb`。
+- **反模式**：在共享文件缺失时直接运行 `initdb`，只会得到 `postgres.bki does not exist`，因为问题位于 formula 本体而非数据目录。
+
+---
+## 补齐种子前置数据
+
+- **日期**：2026-07-15
+- **标签**：#Prisma #Seed #数据完整性
+- **场景**：初始化空数据库并导入 CUV、KJV、地点、旅程、事件和主题种子数据。
+- **现象**：经文脚本成功退出却跳过 `Song of Solomon` 或 `Revelation of John`；旅程脚本也成功退出，但因核心地点尚未导入，只生成 46 个残缺站点。
+- **根因**：经文 JSON 的书卷名与脚本映射表采用了不同别名，未知书卷分支只警告并继续；旅程脚本依赖 `seed_locations.ts` 预置的地点，却没有显式检查该前置条件，因此错误的执行顺序不会导致非零退出码。
+- **解法**：补充书卷别名，并按地点 → 经文地点关联 → 旅程的顺序执行；对已经生成的残缺旅程先清理后重建。
+
+```javascript
+"Song of Solomon": { id: "Sng", name: "雅歌" }
+"Revelation of John": "Rev"
+```
+
+- **经验法则**：当种子脚本“成功但有跳过警告”时，先把警告视为数据失败；导入结束后必须核对版本总数、66 卷 distinct 数量和关联记录数，并明确执行依赖顺序。
+- **反模式**：只根据进程退出码判断种子成功，会把整卷缺失或关联不完整的数据带入运行环境。
